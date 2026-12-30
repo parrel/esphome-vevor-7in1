@@ -223,6 +223,77 @@ Leave `sensor_id` out, set the logger to `DEBUG`, and watch for lines like:
 new id each time they power up, so expect to update this after a battery
 change — check the logs again rather than assuming it survived.
 
+## Manage the station id directly from Home Assistant 
+
+Instead of hardcoding the sensor_id in the yaml, you can manage it from Home Assistant by adding
+the following in your config:
+
+```yaml
+logger:
+  level: DEBUG
+  # Intercepts the DEBUG log from vevor_decoder to extract the station ID
+  logs:
+    vevor_decoder: DEBUG
+  on_message:
+    level: DEBUG
+    then:
+      - lambda: |-
+          if (strstr(tag, "vevor_decoder") == nullptr) return;
+
+          const char* hex_ptr = nullptr;
+          const char* p = strstr(message, "]: [");
+          if (p != nullptr) {
+            hex_ptr = p + 4;
+          } else {
+            const char* b = strchr(message, '[');
+            if (b != nullptr && strlen(b) >= 6 && b[5] == ']') {
+              hex_ptr = b + 1;
+            }
+          }
+
+          if (hex_ptr != nullptr && strlen(hex_ptr) >= 5 && hex_ptr[4] == ']') {
+            char hex_id[5] = {0};
+            strncpy(hex_id, hex_ptr, 4);
+            long dec_id = strtol(hex_id, NULL, 16);
+
+            char buf[32];
+            snprintf(buf, sizeof(buf), "%ld (0x%s)", dec_id, hex_id);
+            id(vevor_last_received_id).publish_state(buf);
+          }
+
+# Configuration entity in Home Assistant
+# -1 = accept all stations (useful to discover the new ID)
+# 0 to 65535 = filter only this specific ID (e.g., 0x1A2B = 6699)
+number:
+  - platform: template
+    name: "Sensor ID (Decimal)"
+    id: vevor_sensor_id
+    icon: "mdi:identifier"
+    entity_category: config
+    optimistic: true
+    restore_value: true
+    initial_value: -1
+    min_value: -1
+    max_value: 65535
+    step: 1
+    mode: box
+    on_value:
+      then:
+        - lambda: |-
+            id(vevor_station).set_sensor_id((int32_t)x);
+
+# Diagnostic sensor displaying the last received ID in both Hex and Decimal
+text_sensor:
+  - platform: template
+    name: "Last Received Sensor ID"
+    id: vevor_last_received_id
+    icon: "mdi:radar"
+    entity_category: diagnostic
+
+vevor_decoder:
+  id: vevor_station
+```
+
 ## Troubleshooting
 
 Stations are often well off their nominal frequency (70 kHz has been seen),
