@@ -140,7 +140,7 @@ void VevorDecoder::on_packet(const std::vector<uint8_t> &packet, float freq_offs
     frame[k] = packet[k] ^ inv;
 
   if (!frame_valid_(frame)) {
-	char hex[format_hex_pretty_size(FRAME_BYTES)];
+    char hex[format_hex_pretty_size(FRAME_BYTES)];
     ESP_LOGV(TAG, "Packet rejected (RSSI %.1f dBm, LQI %u): %s", rssi, lqi, format_hex_pretty_to(hex, packet));
     return;
   }
