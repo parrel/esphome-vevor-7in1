@@ -5,6 +5,7 @@
 #include "esphome/core/log.h"
 
 #include <cmath>
+#include <cstdio>
 #include <cstring>
 
 namespace esphome {
@@ -88,6 +89,7 @@ void VevorDecoder::dump_config() {
   LOG_SENSOR("  ", "RSSI", this->rssi_);
   LOG_SENSOR("  ", "Frequency offset", this->freq_offset_);
   LOG_SENSOR("  ", "Link quality", this->lqi_);
+  LOG_TEXT_SENSOR("  ", "Last received station ID", this->last_received_id_);
 }
 
 bool VevorDecoder::frame_valid_(const uint8_t *b) {
@@ -378,6 +380,12 @@ void VevorDecoder::publish_frame_(const uint8_t *b) {
     this->light_->publish_state(illuminance);
   if (this->battery_ != nullptr)
     this->battery_->publish_state(battery_low);
+  if (this->last_received_id_ != nullptr) {
+    char id_text[20];
+    snprintf(id_text, sizeof(id_text), "%u (0x%04X)", (unsigned) sensor_id,
+             (unsigned) sensor_id);
+    this->last_received_id_->publish_state(id_text);
+  }
 }
 
 }  // namespace vevor_decoder

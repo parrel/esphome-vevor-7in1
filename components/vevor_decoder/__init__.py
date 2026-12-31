@@ -5,7 +5,7 @@ import logging
 from esphome import final_validate as fv
 import esphome.codegen as cg
 import esphome.config_validation as cv
-from esphome.components import binary_sensor, remote_base, remote_receiver, sensor
+from esphome.components import binary_sensor, remote_base, remote_receiver, sensor, text_sensor
 from esphome.core import CORE
 from esphome.const import (
     __version__ as ESPHOME_VERSION,
@@ -37,7 +37,7 @@ except ImportError:  # ESPHome without a cc1101 component
 _LOGGER = logging.getLogger(__name__)
 
 CODEOWNERS = ["@parrel"]
-AUTO_LOAD = ["sensor", "binary_sensor"]
+AUTO_LOAD = ["sensor", "binary_sensor", "text_sensor"]
 MULTI_CONF = True
 
 # Packet mode needs the cc1101 listener interface (ESPHome 2026.2).
@@ -71,6 +71,7 @@ CONF_BATTERY_LOW = "battery_low"
 CONF_RSSI = "rssi"
 CONF_FREQUENCY_OFFSET = "frequency_offset"
 CONF_LINK_QUALITY = "link_quality"
+CONF_LAST_RECEIVED_ID = "last_received_id"
 # Radio diagnostics, only available in packet mode.
 SIGNAL_SENSORS = {
     CONF_RSSI: "set_rssi_sensor",
@@ -203,6 +204,10 @@ CONFIG_SCHEMA = cv.Schema(
             state_class=STATE_CLASS_MEASUREMENT,
             entity_category=ENTITY_CATEGORY_DIAGNOSTIC,
         ),
+        cv.Optional(CONF_LAST_RECEIVED_ID): text_sensor.text_sensor_schema(
+            icon="mdi:radar",
+            entity_category=ENTITY_CATEGORY_DIAGNOSTIC,
+        ),
     }
 ).extend(cv.COMPONENT_SCHEMA)
 CONFIG_SCHEMA = cv.All(CONFIG_SCHEMA, _validate_input)
@@ -310,3 +315,7 @@ async def to_code(config):
     if CONF_BATTERY_LOW in config:
         bin_sens = await binary_sensor.new_binary_sensor(config[CONF_BATTERY_LOW])
         cg.add(var.set_battery_low_binary_sensor(bin_sens))
+
+    if CONF_LAST_RECEIVED_ID in config:
+        last_received_id = await text_sensor.new_text_sensor(config[CONF_LAST_RECEIVED_ID])
+        cg.add(var.set_last_received_id_text_sensor(last_received_id))

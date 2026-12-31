@@ -9,6 +9,7 @@
 #include "esphome/core/defines.h"
 #include "esphome/components/binary_sensor/binary_sensor.h"
 #include "esphome/components/sensor/sensor.h"
+#include "esphome/components/text_sensor/text_sensor.h"
 
 #ifdef USE_VEVOR_DECODER_CC1101
 #include "esphome/components/cc1101/cc1101.h"
@@ -55,6 +56,7 @@ class VevorDecoder : public Component
   void set_rssi_sensor(sensor::Sensor *s) { this->rssi_ = s; }
   void set_frequency_offset_sensor(sensor::Sensor *s) { this->freq_offset_ = s; }
   void set_link_quality_sensor(sensor::Sensor *s) { this->lqi_ = s; }
+  void set_last_received_id_text_sensor(text_sensor::TextSensor *s) { this->last_received_id_ = s; }
 
   // Only publish frames from this station id. SENSOR_ID_ANY accepts all.
   void set_sensor_id(int32_t sensor_id) { this->sensor_id_ = sensor_id; }
@@ -108,6 +110,7 @@ class VevorDecoder : public Component
   sensor::Sensor *rssi_{nullptr};
   sensor::Sensor *freq_offset_{nullptr};
   sensor::Sensor *lqi_{nullptr};
+  text_sensor::TextSensor *last_received_id_{nullptr};
 
   int32_t sensor_id_{SENSOR_ID_ANY};
   bool packet_input_{false};
