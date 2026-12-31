@@ -25,12 +25,13 @@ Input comes from a CC1101 in packet mode (recommended) or from
 | `uv_index` | sensor | index |
 | `illuminance` | sensor | lx |
 | `battery_low` | binary sensor | — |
-| `rssi` | sensor, packet mode | dBm |
-| `frequency_offset` | sensor, packet mode | kHz |
-| `link_quality` | sensor, packet mode | LQI (lower is better) |
+| `rssi` | diagnostic sensor, packet mode | dBm |
+| `frequency_offset` | diagnostic sensor, packet mode | kHz |
+| `link_quality` | diagnostic sensor, packet mode | LQI (lower is better) |
+| `last_received_id` | diagnostic text sensor | station ID in decimal and hex |
 
-All of them are optional; leave out the ones you don't want. The last three are
-diagnostics from the radio, handy when tuning `frequency` or the antenna.
+All of them are optional; leave out the ones you don't want. The radio
+diagnostics are handy when tuning `frequency` or the antenna.
 
 ## Hardware
 
@@ -222,6 +223,45 @@ Leave `sensor_id` out, set the logger to `DEBUG`, and watch for lines like:
 `1A2B` is the id to put in your config. Stations of this kind generally pick a
 new id each time they power up, so expect to update this after a battery
 change — check the logs again rather than assuming it survived.
+
+Alternatively, the optional `last_received_id` diagnostic text sensor reports the most recently
+decoded station ID in decimal and hexadecimal, without having to check the logs:
+
+```yaml
+vevor_decoder:
+  last_received_id:
+    name: "Last Received Sensor ID"
+```
+
+## Manage the station id directly from Home Assistant
+
+Instead of hardcoding `sensor_id` in YAML, manage it from Home Assistant:
+
+```yaml
+# Configuration entity in Home Assistant
+# -1 = accept all stations (useful to discover the new ID)
+# 0 to 65535 = filter only this specific ID (e.g., 0x1A2B = 6699)
+number:
+  - platform: template
+    name: "Sensor ID (Decimal)"
+    id: vevor_sensor_id
+    icon: "mdi:identifier"
+    entity_category: config
+    optimistic: true
+    restore_value: true
+    initial_value: -1
+    min_value: -1
+    max_value: 65535
+    step: 1
+    mode: box
+    on_value:
+      then:
+        - lambda: |-
+            id(vevor_station).set_sensor_id((int32_t)x);
+
+vevor_decoder:
+  id: vevor_station
+```
 
 ## Troubleshooting
 
